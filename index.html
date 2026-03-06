@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Through The Helmet</title>
+  <style>
+    :root{
+      --helmet-bg:#f7fbff;
+      --helmet-bg-2:#edf6ff;
+      --helmet-text:#0f1b2e;
+      --helmet-muted:#58708f;
+      --helmet-line:#b9d7f5;
+      --helmet-glow:#7bc3ff;
+
+      --truth-bg:#1a1127;
+      --truth-bg-2:#2b183d;
+      --truth-text:#f3eaff;
+      --truth-muted:#c7b4df;
+      --truth-line:#6d4a8f;
+      --truth-glow:#b46cff;
+
+      --danger:#ff3b4f;
+      --danger-dark:#8e1222;
+    }
+
+    * { box-sizing:border-box; }
+
+    html { scroll-behavior:smooth; }
+
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height:1.8;
+      background:
+        radial-gradient(circle at top, rgba(123,195,255,.22), transparent 24%),
+        linear-gradient(180deg, var(--helmet-bg) 0%, var(--helmet-bg-2) 100%);
+      color:var(--helmet-text);
+      transition: background .7s ease, color .7s ease;
+      overflow-x:hidden;
+      position:relative;
+    }
+
+    body.helmet-mode{
+      background:
+        radial-gradient(circle at top, rgba(123,195,255,.22), transparent 24%),
+        linear-gradient(180deg, var(--helmet-bg) 0%, var(--helmet-bg-2) 100%);
+      color:var(--helmet-text);
+    }
+
+    body.truth-mode{
+      background:
+        radial-gradient(circle at top, rgba(180,108,255,.16), transparent 24%),
+        linear-gradient(180deg, var(--truth-bg-2) 0%, #0f0917 100%);
+      color:var(--truth-text);
+    }
+
+    body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:rgba(0,0,0,var(--scroll-darkness, 0));
+  z-index:3;
+  transition: background .18s linear;
+}
+
+    .scanlines{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:2;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255,255,255,0) 0px,
+          rgba(255,255,255,0) 2px,
+          rgba(90,150,220,.05) 3px,
+          rgba(255,255,255,0) 4px
+        );
+      opacity:.35;
+    }
+
+    .visor-frame{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:4;
+    }
+
+    .visor-frame::before{
+      content:"";
+      position:absolute;
+      inset:18px;
+      border:1px solid rgba(95,160,225,.28);
+      border-radius:34px;
+      box-shadow:
+        inset 0 0 40px rgba(123,195,255,.07),
+        0 0 30px rgba(123,195,255,.05);
+    }
+
+    .visor-frame::after{
+      content:"";
+      position:absolute;
+      left:50%;
+      top:0;
+      transform:translateX(-50%);
+      width:60%;
+      height:100%;
+      border-left:1px solid rgba(95,160,225,.08);
+      border-right:1px solid rgba(95,160,225,.08);
+      border-radius:40px;
+      opacity:.7;
+    }
+
+    body.truth-mode .visor-frame::before{
+      border-color:rgba(180,108,255,.22);
+      box-shadow:
+        inset 0 0 40px rgba(180,108,255,.08),
+        0 0 30px rgba(180,108,255,.05);
+    }
+
+    body.truth-mode .visor-frame::after{
+      border-left-color:rgba(180,108,255,.08);
+      border-right-color:rgba(180,108,255,.08);
+    }
+
+    .cracks{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:6;
+      opacity:0;
+      transition:opacity .5s ease;
+      background:
+        linear-gradient(115deg, transparent 0 48%, rgba(255,255,255,.3) 48.2%, transparent 48.5%) no-repeat,
+        linear-gradient(160deg, transparent 0 59%, rgba(255,255,255,.22) 59.2%, transparent 59.5%) no-repeat,
+        linear-gradient(80deg, transparent 0 69%, rgba(255,255,255,.22) 69.2%, transparent 69.5%) no-repeat,
+        linear-gradient(30deg, transparent 0 38%, rgba(255,255,255,.18) 38.2%, transparent 38.5%) no-repeat;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+      mix-blend-mode:screen;
+    }
+
+    body.truth-mode .cracks{
+      opacity:.75;
+    }
+
+    .boot-screen,
+    .warning-screen{
+      position:fixed;
+      inset:0;
+      z-index:999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .boot-screen{
+      background:#08111c;
+      color:#b8e3ff;
+      flex-direction:column;
+      gap:18px;
+    }
+
+    .boot-box{
+      width:min(700px, 100%);
+      border:1px solid rgba(123,195,255,.3);
+      background:rgba(10,20,35,.9);
+      padding:28px;
+      border-radius:18px;
+      box-shadow:0 0 40px rgba(123,195,255,.08);
+      font-family: monospace;
+    }
+
+    .boot-line{
+      margin:0 0 10px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+
+    .progress{
+      width:100%;
+      height:14px;
+      border:1px solid rgba(123,195,255,.35);
+      border-radius:999px;
+      overflow:hidden;
+      margin-top:18px;
+      background:rgba(255,255,255,.04);
+    }
+
+    .progress-bar{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, #62b6ff, #d5f1ff);
+      animation:bootload 3.2s linear forwards;
+    }
+
+    @keyframes bootload{
+      from{width:0%}
+      to{width:100%}
+    }
+
+    .warning-screen{
+      background:rgba(20,0,4,.88);
+      backdrop-filter:blur(6px);
+      display:none;
+    }
+
+    .warning-box{
+      width:min(800px, 100%);
+      border:2px solid var(--danger);
+      background:rgba(45,0,8,.95);
+      color:#ffd9de;
+      padding:30px;
+      border-radius:18px;
+      box-shadow:0 0 40px rgba(255,59,79,.22);
+      text-align:center;
+      animation:warningPulse .8s infinite alternate;
+    }
+
+    @keyframes warningPulse{
+      from{transform:scale(1)}
+      to{transform:scale(1.01)}
+    }
+
+    .warning-box h2{
+      margin:0 0 16px;
+      color:#ff5e70;
+      font-size:2rem;
+      letter-spacing:.08em;
+    }
+
+    .warning-box p{
+      margin:10px 0;
+      font-weight:bold;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+
+    .close-warning{
+      margin-top:18px;
+      padding:12px 18px;
+      border:none;
+      border-radius:999px;
+      background:#ff5e70;
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .glitch{
+      animation:glitchFlash .3s steps(2,end) 8;
+    }
+
+    @keyframes glitchFlash{
+      0%{transform:translate(0); filter:hue-rotate(0deg);}
+      20%{transform:translate(-8px, 3px); filter:hue-rotate(40deg);}
+      40%{transform:translate(8px, -3px); filter:hue-rotate(90deg);}
+      60%{transform:translate(-6px, -1px); filter:hue-rotate(180deg);}
+      80%{transform:translate(6px, 2px); filter:hue-rotate(260deg);}
+      100%{transform:translate(0); filter:hue-rotate(0deg);}
+    }
+
+    header{
+      padding:60px 20px 30px;
+      text-align:center;
+      background:rgba(255,255,255,.45);
+      border-bottom:1px solid rgba(95,160,225,.25);
+      position:relative;
+      z-index:5;
+      backdrop-filter:blur(8px);
+    }
+
+    body.truth-mode header{
+      background:rgba(35,20,50,.52);
+      border-bottom:1px solid rgba(180,108,255,.18);
+    }
+
+    h1{
+      margin:0;
+      font-size:3rem;
+      letter-spacing:.05em;
+      text-transform:uppercase;
+    }
+
+    .subtitle{
+      margin-top:10px;
+      color:var(--helmet-muted);
+    }
+
+    body.truth-mode .subtitle{
+      color:var(--truth-muted);
+    }
+
+    main{
+      max-width:960px;
+      margin:0 auto;
+      padding:40px 20px 120px;
+      position:relative;
+      z-index:5;
+    }
+
+    .section{
+      padding:28px;
+      margin-bottom:24px;
+      border-radius:22px;
+      border:1px solid rgba(95,160,225,.22);
+      background:rgba(255,255,255,.58);
+      box-shadow:
+        0 10px 30px rgba(88,130,180,.08),
+        inset 0 0 30px rgba(255,255,255,.18);
+      backdrop-filter:blur(8px);
+      transition:all .7s ease;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .section::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(135deg, rgba(123,195,255,.06), transparent 40%);
+    }
+
+    body.truth-mode .section{
+      background:rgba(38,24,56,.78);
+      border-color:rgba(180,108,255,.2);
+      box-shadow:
+        0 10px 30px rgba(0,0,0,.26),
+        inset 0 0 30px rgba(180,108,255,.04);
+    }
+
+    .helmet{
+      color:var(--helmet-text);
+      display:block;
+    }
+
+    .truth{
+      color:var(--truth-text);
+      display:none;
+    }
+
+    body.truth-mode .helmet{
+      display:none;
+    }
+
+    body.truth-mode .truth{
+      display:block;
+    }
+
+    h2{
+      margin-top:0;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+
+    .helmet h2{ color:#245c8c; }
+    .truth h2{ color:#d6a8ff; }
+
+    .ghost-message{
+  text-align:center;
+  font-size:.9rem;
+  font-weight:700;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  opacity:.16;
+  margin:46px 0;
+  transform:rotate(180deg);
+  transition: transform .7s ease, opacity .7s ease, color .7s ease;
+  user-select:none;
+  pointer-events:none;
+}
+
+body.truth-mode .ghost-message{
+  opacity:.28;
+  color:#f0c8ff;
+  transform:rotate(0deg);
+}
+
+    .bottom-controls{
+      text-align:center;
+      margin-top:34px;
+    }
+
+    .recalibrate-btn{
+      border:none;
+      border-radius:999px;
+      padding:16px 28px;
+      font-size:1rem;
+      font-weight:700;
+      cursor:pointer;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      background:linear-gradient(135deg, #5db8ff, #d7f0ff);
+      color:#0b1a2d;
+      box-shadow:0 10px 24px rgba(70,150,220,.2);
+    }
+
+    .recalibrate-btn:hover{
+      transform:translateY(-2px);
+    }
+
+    body.truth-mode .recalibrate-btn{
+      background:linear-gradient(135deg, #6a3aa5, #d0a4ff);
+      color:white;
+      box-shadow:0 10px 24px rgba(110,60,180,.2);
+    }
+
+    @media (max-width:700px){
+      h1{font-size:2.2rem;}
+      .section{padding:22px;}
+    }
+  </style>
+</head>
+<body class="helmet-mode">
+  <div class="scanlines"></div>
+  <div class="visor-frame"></div>
+  <div class="cracks"></div>
+
+  <div class="boot-screen" id="bootScreen">
+    <div class="boot-box">
+      <p class="boot-line">CSP-VISOR SYSTEM INITIALIZING...</p>
+      <p class="boot-line">LOADING THREAT-DETECTION OVERLAY...</p>
+      <p class="boot-line">SYNCING CIVILIZATION STABILITY PROGRAM...</p>
+      <p class="boot-line">CALIBRATING HELMET POV...</p>
+      <div class="progress">
+        <div class="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning-screen" id="warningScreen">
+    <div class="warning-box">
+      <h2>WARNING</h2>
+      <p>RECALIBRATION FAILED.</p>
+      <p>INITIALIZATION FAILED.</p>
+      <p>ATTEMPTING TO RESOLVE ISSUE.</p>
+      <p>REMOVE THE HELMET NOW.</p>
+      <button class="close-warning" id="closeWarning">CLOSE</button>
+    </div>
+  </div>
+
+  <header>
+
+    <h1>Through the Helmet</h1>
+<h2>Destin Green</h2>
+   <p class="subtitle">CSP-Visor Interface // Helmet POV Active</p>
+  </header>
+
+  <main>
+    <div class="section helmet">
+      <h2>Helmet POV</h2>
+      <p>When I was a child, I used to admire the Civilization Stability Unit (CSU). My father told me that they were the ones who kept Havenport safe and running. Every time they marched through the city, I was there. He told me that beyond the Guardian wall was a zone known as the Exclusion Belt, where Deviants infested the area. It was the CSU's job to stop them from taking over the city. The Deviants cannot integrate into a stable society. They are violent. Malicious. Grotesque creatures that have been running a siege on Havenport for about a year now. The problem was that they couldn’t be seen with the naked eye. They are creatures not from this plane of existence, so the Continuity Council established the Civilization Stability Program and fitted the CSU with helmets called CSP-Visors that would allow them to find the Deviants and eliminate them. I thought this was so cool and couldn’t wait until I was 18 so I could enlist in the Civilization Stability Academy (CSA) and become one of them. My father was against the idea because he wanted me to inherit the family banking business, but I thought that was boring. He told me that a 12-year-old should be more concerned with a job that would bring me long-term stability and make me useful, rather than being a puppet for the government. I don’t see them as puppets; I see them as heroes protecting the city from an invisible intergalactic evil. Why should I be stuck behind a desk when I could be out making the world a better place? He just didn’t understand my vision, and he would never approve of my enlistment.</p>
+
+<p>A few years go by, and I’m finally 18. After all of my birthday festivities were over, my father asked me if I still wanted to join the CSU. I told him that I had grown out of the phase and was ready to inherit the family business and actually make good use of my life. A look of relief crossed his face when he heard those words. What he didn’t know was that I packed a bag with all of my belongings and important documents so I could sneak off and enlist in the CSU. He’ll realize that I’m doing this not only for his safety, but for the continuity of Havenport. Afterall, our city's motto is ‘Continuity Above All'. He will forgive me. He always does and tells me I’m only human.</p>
+
+<p>When I entered the academy, I saw the motto “Continuity Above All”. I knew this is exactly where I was meant to be. I gave them all of my documents, and was integrated with the other recruits. The instructors taught us the “M.U.R.D.E.R” protocol. I thought it was a weird name, but I guess it was true that we were murdering the Deviants, but it was for the greater good, so it was justified in my eyes. It’s kill or be killed. The first step was Marksmanship. They took us through weapons training, target acquisition, and firing drills. We got to use these badass weapons called Plasma drills that would shoot a high-powered beam that only harmed the Deviants. It was harmless to humans. The next step was Urban combat which taught us how to raid homes and corridors without hesitation. Next, it was Reconnaissance, where we learned that the CSP-Visors would put a red outline around a deviant, and that’s how we could identify them. Then came Detainment, where they taught us how to capture Deviants. I didn’t really understand that stage because Deviants were incapable of human speech, so I was curious about the purpose of capturing them alive. Maybe to experiment on them? The instructors never really went into detail about it. In my eyes, they were all better off dead. Then it was Elimination, where we were taught where the vital organs of the Deviants were and how to kill them in one shot. You would think that, as an intergalactic menace, they would have more abstract anatomy, but surprisingly, their anatomy was very similar to humans'. The final step was Reclamation, where we learned to secure areas and establish a new base of operations so we could halt the Deviants' advance and make their territory our own.</p>
+
+<p>It came time for graduation, and we were all given our very own personal. CSP-Visor. As we placed them on our heads, instead of the instructor telling us to don our CSP-Visor, he told us to put on our “Blindfolds.” I didnt’ really understand why he called them that, but I just followed suit like everyone else did. A few weeks pass, and I finally have my first mission. We were dispatched to the upper region of the Exclusion Belt to get rid of a cluster of Deviants that were becoming increasingly aggressive. As we boarded the Helipods, a sense of anxiety swept over my body because the fear set in that A Deviant could kill me and I would never see my father again. I stilled the resolve deep within me and remembered the training and transformation I underwent. I was no longer that 12-year old boy who used to think a Deviant was hiding under his bed. I’m the one who is getting rid of them now. As we flew over, I looked out the bay window and wondered how many Deviants they truly were and whether these helmets truly helped find them. Once we made it over the drop zone, they told us to recalibrate our visors. I watched as everyone pressed the button on the side of their visors, and their faces darkened to an empty void. I did the same, and I was greeted with a booting-up message. Once the visor was recalibrated, I saw a huge cluster of red figures below me. I realized that those were, in fact, the Deviants. They told us to drop down and to eliminate the threat. I took one last deep breath and stilled my resolve. As we were cleaning the area, I noticed that some of the sounds the Deviants made were almost human- like. They all cowered into the dilapidated homes nearby and started retaliating by throwing rocks or whatever they could find around them to fend us off. I relaized that they weren’t as much of a threat as our instructors told us, and I was worried over nothing. There were even some really small ones that just ran around clinging to the others like a child. We cleared out the area, and our Lieutenant told us there was a special-grade Deviant we had to find. I entered one of the homes and used the raiding and sweeping methods I was taught. I entered an open area, and I sensed a presence as if I was being watched. I scanned the whole area and found nothing. As I was turning my back to leave, I was suddenly tackled to the ground. The Deviant only attacked my helmet, as if it were trying to destroy it, not me. As I struggled to get the Deviant off me, my CSP-Visor started to glitch. Reality warped, and I saw the face of my father on the body of the Deviant. In the next instance, I saw the light from one of the Plasma drills go off, and the Deviant was dead. My lieutenant helped me off the ground and congratulated me on finding the special-grade Deviant. When I looked back at the Deviant, I only saw a mutilated body. Maybe it was a helmet fluke? It has to be my subconscious playing a trick on me. Maybe I wasn’t truly ready for this as I thought. My father is back home safe beyond the Guardian Wall. My father can’t be a Deviant. It’s physically impossible. I just need to calm myself and get back on track with the mission.</p>
+
+<p>A few more years pass by, and I eventually got used to this new way of life. We get a mission. We kill some Deviants. Save the world. All is well. Continuity Above All.</p>
+<p>Eventually, the Deviants were no more, and we won the war. The Council of Continuity rewarded us with luxuries of life such as money, an abundance of women, mansions, hover cars, the latest tech, etc. The odd part is that it seems like Havenport wasn’t as happy as we were. For god’s sake, we won the war! There was no grand parade in our honor. There were only like 30 people at most; Most of them were members of the Council. The people are ungrateful, but I know deep down they will realize what we did and will thank us later. As the months go by, a few lights flicker here and there, food markets go empty at times, and trash piles up on the streets, but hey, that’s war. I’m sure the Continuity Council will come up with some plan to resolve all of this. I returned home, but my father wasn’t there. To be fair, I don’t even know what I would say to him. “Hey, I’m finally back after many years from defying your wisdom, but I won the war”. Maybe he’s on one of his work trips. This just gives me more time to figure out what to say to him. I’m sure he'll forgive me and know that I did it out of love for my City.</p>
+
+
+       </div>
+
+    <div class="ghost-message">THEY ARE NOT WHAT YOU SEE. THEY ARE WHAT YOU ARE TOLD TO SEE.</div>
+
+    <div class="section truth">
+      <h2>True POV</h2>
+      <p>When I was a child, I used to admire the Civilization Stability Unit (CSU). My father told me they were the ones who kept Havenport safe, even though he knew their true purpose. Every time they marched through the city, I was there. I never noticed that I was the only one in the streets cheering them on because the streets would empty wherever they went. My father told me that beyond the “Guardian Wall” Was the Exclusion Belt, aka the slums. The job of the CSU was to ensure the ‘Deviants” didn’t invade the city. Even though they were begging to be let in because they were low-income, starving, dying, and barely getting by outside the wall. They could not integrate into Havenport because the Continuity Council deemed them “too independent” and “useless”. They posed no benefit to the continuity of Havenport, even though they were the pens doing the jobs that no one within the walls wanted to do. The reason why they’re “naked to the human eye” is because society forbids you from leaving the guardian wall without a CSP-Visor, and the only ones who could wear them were the government puppets that underwent the training required to operate the helmet. Maybe I should have inherited my father’s banking business instead of joining the CSU. I was so naive. I see why he was so against the idea of my enlistment. If he were here right now, he would probably say something like “I told you so” with that big cheesy expression he would put on his face every time I was wrong about something.</p>
+
+<p>I regret going behind my father’s back and enlisting. I should have actually meant it when I said I was going to inherit the family business; Maybe I would have been better off not knowing the truth. I would have actually made something out of my life instead of becoming this thoughtless puppet, unable to make a decision without the sanctity of the CSP-Visor. I hope that wherever he is, he knows that I’m sorry and that I wish he were here to scold me. “Continuity Above All” is not a slogan to live by. It’s a sin I have to live with for the rest of my life. Like an encroaching darkness that has consumed my being. I am no longer the innocent and bright child he wanted me to be. I’m tainted. I really wish he were here to tell me what I need to do.</p>
+
+<p>When I entered the academy, I realized that “Continuity Above All” wasn’t just for Havenport's stability, but it was the framework of an even larger model. The Population Rebalancing Initiative (PRI). Havenport was becoming too large, and resources were getting scarcer. Instead of finding more moral ways of restoring stability, the Continuity Council decided that all “non-essential” personnel would be excluded from the safety of Havenport and would have to fend for themselves in the slums. The Guardian Wall basically kept the poor away from the upper echelon. This plan worked for a while, until they realized that the resources were still diminishing, so they forced the inhabitants of the slums to do jobs like farming, electric plant work, Sanitation work, etc. Basically, the jobs were too good to do. Even with this implementation, they realized that resources were still diminishing, and instead of blaming themselves for their overconsumption, they blamed the Slums once again. They decided it would be better to work them to death until they were useless, kill them off, and reclaim their hard work. This sparked protests all over the slums. Civil leaders arose, and the protest became more violent because the message wasn’t getting through the wall. I finally realized why they wanted them captured alive, so they could torture them and find out where all the others were hiding. I found out my father was one of those leaders, even though he wasn’t in the slums. I found one of the protest flyers in a locked chest under the floorboard. It turns out that many people within the city thought the same. The “Deviants” weren’t trying to take over Havenport; they just wanted to be seen, heard, rewarded, and given the same opportunities to exist as everyone else. This was why the Continuity Council deemed them “too independent”. They couldn’t just be quiet and function like a cog, like they wanted. They were making too much noise, and what do you do with a noisy cog? You replace it. The M.U.R.D.E.R. protocol didn’t just stand for:</p>
+
+<p>Marksmanship.</p>
+
+<p>Urban combat.</p>
+
+<p>Reconnaisance.</p>
+
+<p>Detainment.</p>
+
+<p>Elimination.</p>
+
+<p>Reclamation.</p>
+
+
+<p>It was exactly what it was.</p>
+
+
+<p>MURDER.</p>
+
+<p>MURDER.</p>
+
+<p>MURDER.</p>
+
+<p>MURDER.</p>
+
+<p>MURDER.</p>
+
+<p>MURDER.</p>
+
+<div class="ghost-message">THAT ONE SOUNDED HUMAN WHEN IT DIED.</div>
+
+<p>My first mission was my introduction to the truth: 
+The Deviants were humans like us, not intergalactic creatures. 
+They had families like us.</p>
+
+<p>Was that “Deviant” actually my father?
+
+<p>They ate like us.</p> 
+<p>They loved like us.</p> 
+<p>They lived like us.</p> 
+
+<p>There’s no way that was him.</p> 
+
+<p>They worked like us.</p> 
+<p>They wanted to live like us.</p>
+<p>They were children like us.</p> 
+
+<p>He's just on another one of his work trips; he’ll be home soon.</p> 
+
+<p>That cluster of Deviants was just a peaceful protest.</p>
+<p>They were trying to make an earnest living like us.</p>
+
+ <p>Did I kill my father?</p>
+
+<p>Continuity Above All. Stability Above All. Self-preservation Above All. Murder Above All.</p>
+
+<div class="ghost-message">WAS IT WORTH IT IN THE END?</div>
+
+<p>After we massacred our very own for the sake of ‘Continuity Above All”, The Continuity Council rewarded us with Immunity. Pardons. A clean slate. Disguises. A new life to protect us from the atrocities we committed. Only a few people on the streets celebrated us because they were as oblivious to the truth as we were. Everyone else knew about the blindfolds and was disgusted with us. They were fearful that they would meet the same fate as the inhabitants of the slums. The lights flicker. Markets went months without food. Trash ruled the streets. “That’s the price of war,” they said. No, it’s the price of destroying the working class that made all of this run. I really hope my father comes home from his work trip soon. I’m going to tell him how sorry I am for defying him, and that I hope he forgives me, and that I learned my lesson. Dad, wherever you are. Just know that I love you, and I’m sorry.</p>
+
+
+
+        </div>
+
+    <div class="bottom-controls">
+      <button class="recalibrate-btn" id="recalibrateBtn">Recalibrate Helmet</button>
+    </div>
+  </main>
+
+  <script>
+    const body = document.body;
+    const bootScreen = document.getElementById('bootScreen');
+    const warningScreen = document.getElementById('warningScreen');
+    const recalibrateBtn = document.getElementById('recalibrateBtn');
+    const closeWarning = document.getElementById('closeWarning');
+
+    let recalibrated = false;
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        bootScreen.style.display = 'none';
+      }, 3400);
+    });
+
+    function showWarning() {
+      warningScreen.style.display = 'flex';
+    }
+
+    function runGlitchThenTruth() {
+      document.documentElement.classList.add('glitch');
+      body.classList.add('glitch');
+
+      setTimeout(() => {
+  document.documentElement.classList.remove('glitch');
+  body.classList.remove('glitch');
+  body.classList.remove('helmet-mode');
+  body.classList.add('truth-mode');
+  document.body.style.setProperty('--scroll-darkness', 0);
+  document.querySelector('.subtitle').textContent = 'CSP-Visor Interface // Truth POV Exposed';
+  showWarning();
+  recalibrated = true;
+}, 900);
+    }
+
+    recalibrateBtn.addEventListener('click', () => {
+      if (!recalibrated) {
+        runGlitchThenTruth();
+      } else {
+        document.documentElement.classList.add('glitch');
+        body.classList.add('glitch');
+
+        setTimeout(() => {
+          document.documentElement.classList.remove('glitch');
+          body.classList.remove('glitch');
+          showWarning();
+        }, 700);
+      }
+    });
+
+    closeWarning.addEventListener('click', () => {
+      warningScreen.style.display = 'none';
+    });
+
+   window.addEventListener('scroll', () => {
+  if (body.classList.contains('truth-mode')) {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+
+    /* starts getting darker after a little scrolling */
+    const adjusted = Math.max(0, (progress - 0.12) / 0.88);
+
+    /* max darkness capped so text stays readable */
+    const darkness = Math.min(adjusted * 0.95, 0.95);
+
+    document.body.style.setProperty('--scroll-darkness', darkness);
+  } else {
+    document.body.style.setProperty('--scroll-darkness', 0);
+  }
+});
+  </script>
+</body>
+</html>
